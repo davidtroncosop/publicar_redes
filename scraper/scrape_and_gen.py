@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import re
 import json
 import base64
 import random
@@ -24,6 +25,64 @@ try:
     HAS_SCRAPEGRAPH = True
 except ImportError:
     HAS_SCRAPEGRAPH = False
+
+def fetch_linkedin_avatar(linkedin_url):
+    if not linkedin_url or "linkedin.com" not in linkedin_url:
+        return None
+    print(f"🔍 Intentando extraer foto de perfil real desde LinkedIn: {linkedin_url}...")
+    
+    # Extract username from LinkedIn URL
+    username_match = re.search(r'linkedin\.com/in/([^/?#\s]+)', linkedin_url)
+    username = username_match.group(1) if username_match else None
+    
+    # --- STAGE 1: Unavatar.io ---
+    if username:
+        unavatar_url = f"https://unavatar.io/linkedin/{username}?fallback=false"
+        try:
+            res = requests.get(unavatar_url, timeout=5)
+            if res.status_code == 200:
+                return unavatar_url
+        except Exception:
+            pass
+            
+    # --- STAGE 2: Microlink API ---
+    try:
+        microlink_url = f"https://api.microlink.io/?url={linkedin_url}"
+        res = requests.get(microlink_url, timeout=5)
+        if res.status_code == 200:
+            data = res.json()
+            img_info = data.get("data", {}).get("image")
+            if img_info:
+                img_url = img_info.get("url") if isinstance(img_info, dict) else img_info
+                if img_url:
+                    return img_url
+    except Exception:
+        pass
+
+    # --- STAGE 3: Direct Scrape fallback ---
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8"
+    }
+    try:
+        res = requests.get(linkedin_url, headers=headers, timeout=5)
+        if res.status_code == 200:
+            html = res.text
+            match = re.search(r'<meta\s+[^>]*property=["\']og:image["\']\s+[^>]*content=["\']([^"\']+)["\']', html, re.IGNORECASE)
+            if not match:
+                match = re.search(r'<meta\s+[^>]*content=["\']([^"\']+)["\']\s+[^>]*property=["\']og:image["\']', html, re.IGNORECASE)
+            if match:
+                return match.group(1).replace("&amp;", "&")
+            
+            # Try twitter:image
+            match = re.search(r'<meta\s+[^>]*name=["\']twitter:image["\']\s+[^>]*content=["\']([^"\']+)["\']', html, re.IGNORECASE)
+            if match:
+                return match.group(1).replace("&amp;", "&")
+    except Exception:
+        pass
+
+    return None
 
 # Load config
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), "config.json")
@@ -360,6 +419,12 @@ def main():
         color = prof.get("color", "#002F6C")
         prof_id = prof["id"]
         avatar_url = prof.get("avatar_url")
+
+        # Try to fetch live avatar from public LinkedIn profile
+        live_avatar = fetch_linkedin_avatar(linkedin_url)
+        if live_avatar:
+            print(f"📸 Foto de perfil extraída en tiempo real desde LinkedIn: {live_avatar[:70]}...")
+            avatar_url = live_avatar
 
         print(f"\n--- Procesando a: {name} ---")
 
