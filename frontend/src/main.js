@@ -265,6 +265,7 @@ function switchTab(tabName) {
     dashboard: 'Revisión Diaria',
     queue: 'Cola de Publicaciones',
     profesores: 'Gestión de Profesores',
+    plantillas: 'Plantillas de Diseño',
     history: 'Historial de Posteos'
   };
   document.getElementById('page-title').textContent = titles[tabName] || 'Dashboard';
