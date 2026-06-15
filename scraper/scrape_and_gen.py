@@ -169,7 +169,7 @@ def generate_gradient_background(color_hex):
     try:
         color_rgb = tuple(int(color_hex[i:i+2], 16) for i in (0, 2, 4))
     except Exception:
-        color_rgb = (0, 47, 108) # Default Navy USS #002F6C
+        color_rgb = (27, 58, 92) # Default Navy USS #1B3A5C
 
     width, height = 1080, 1080
     img = Image.new('RGB', (width, height))
@@ -208,43 +208,43 @@ def composite_news_card(bg_img, profesor_name, avatar_url, topic_title, categori
     # 1. Adapt theme styles based on category (USS Colors mapping)
     cat_lower = (categoria or "").lower()
     if "diplomado" in cat_lower or "docencia" in cat_lower or "magister" in cat_lower:
-        text_color = (0, 47, 108, 255) # Azul USS
-        sub_text_color = (90, 115, 142, 255)
-        card_bg = (240, 244, 248, 235) # Gris Frío USS glass
-        card_outline = (0, 47, 108, 40)
-        badge_bg = (0, 47, 108, 255) # Azul USS
-        badge_text = (255, 255, 255, 255)
-        accent_color = (253, 184, 19, 255) # Amarillo/Dorado USS
+        text_color = (27, 58, 92, 255) # Azul marino #1B3A5C
+        sub_text_color = (74, 110, 145, 255)
+        card_bg = (238, 242, 247, 235) # Gris frío #EEF2F7 glass
+        card_outline = (27, 58, 92, 40)
+        badge_bg = (27, 58, 92, 255) # Azul marino
+        badge_text = (255, 255, 255, 255) # Blanco
+        accent_color = (74, 158, 204, 255) # Azul claro #4A9ECC
         badge_label = "POSTGRADO"
         watermark_char = "🎓"
     elif "conferencia" in cat_lower or "ponencia" in cat_lower or "charla" in cat_lower or "vinculacion" in cat_lower:
-        text_color = (255, 255, 255, 255)
-        sub_text_color = (180, 200, 220, 255)
-        card_bg = (0, 59, 128, 225) # Medium Blue glass
+        text_color = (255, 255, 255, 255) # Blanco
+        sub_text_color = (180, 210, 230, 255)
+        card_bg = (27, 58, 92, 225) # Azul marino glass
         card_outline = (255, 255, 255, 45)
-        badge_bg = (253, 184, 19, 255) # Amarillo USS
-        badge_text = (0, 47, 108, 255)
-        accent_color = (253, 184, 19, 255)
+        badge_bg = (74, 158, 204, 255) # Azul claro
+        badge_text = (27, 58, 92, 255) # Azul marino
+        accent_color = (74, 158, 204, 255)
         badge_label = "VINCULACIÓN"
         watermark_char = "🎤"
     elif "premio" in cat_lower or "reconocimiento" in cat_lower:
-        text_color = (0, 47, 108, 255)
-        sub_text_color = (90, 115, 142, 255)
-        card_bg = (248, 249, 250, 240) # White glass
-        card_outline = (0, 47, 108, 35)
-        badge_bg = (0, 47, 108, 255)
+        text_color = (27, 58, 92, 255) # Azul marino
+        sub_text_color = (74, 110, 145, 255)
+        card_bg = (255, 255, 255, 240) # Blanco glass
+        card_outline = (27, 58, 92, 35)
+        badge_bg = (27, 58, 92, 255)
         badge_text = (255, 255, 255, 255)
-        accent_color = (253, 184, 19, 255)
+        accent_color = (74, 158, 204, 255)
         badge_label = "RECONOCIMIENTO"
         watermark_char = "🏆"
     else: # Investigación / Paper
-        text_color = (255, 255, 255, 255)
-        sub_text_color = (180, 200, 220, 255)
-        card_bg = (0, 47, 108, 225) # Azul USS glass
+        text_color = (255, 255, 255, 255) # Blanco
+        sub_text_color = (180, 210, 230, 255)
+        card_bg = (27, 58, 92, 225) # Azul marino glass
         card_outline = (255, 255, 255, 40)
-        badge_bg = (253, 184, 19, 255) # Amarillo USS
-        badge_text = (0, 47, 108, 255)
-        accent_color = (253, 184, 19, 255)
+        badge_bg = (74, 158, 204, 255) # Azul claro
+        badge_text = (27, 58, 92, 255) # Azul marino
+        accent_color = (74, 158, 204, 255)
         badge_label = "INVESTIGACIÓN"
         watermark_char = "🔬"
     
@@ -283,7 +283,7 @@ def composite_news_card(bg_img, profesor_name, avatar_url, topic_title, categori
     if avatar_img is None:
         avatar_img = Image.new('RGBA', (avatar_size, avatar_size), (0, 0, 0, 0))
         av_draw = ImageDraw.Draw(avatar_img)
-        av_draw.ellipse((0, 0, avatar_size, avatar_size), fill=(0, 47, 108, 255))
+        av_draw.ellipse((0, 0, avatar_size, avatar_size), fill=(27, 58, 92, 255))
         font_initial = load_font(42, bold=True)
         initial = profesor_name[5] if "Dra." in profesor_name or "Dr. " in profesor_name else (profesor_name[0] if profesor_name else "P")
         av_draw.text((40, 30), initial, font=font_initial, fill=(255, 255, 255))
