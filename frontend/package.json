@@ -1,0 +1,13 @@
+{
+  "name": "linkedin-instagram-dashboard",
+  "version": "1.0.0",
+  "description": "Daily review dashboard for LinkedIn to Instagram Automation",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.2.11"
+  }
+}

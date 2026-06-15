@@ -1,0 +1,10 @@
+{
+  "api_url": "http://localhost:8788",
+  "minimax_api_key": "sk-cp-...",
+  "minimax_base_url": "https://api.minimax.io/v1",
+  "minimax_text_model": "MiniMax-M3",
+  "openai_api_key": "sk-proj-...",
+  "scrapegraph_api_key": "",
+  "image_model": "gpt-image-2",
+  "mock_mode": false
+}

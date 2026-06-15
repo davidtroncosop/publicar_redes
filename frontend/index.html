@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rehabilitación y Calidad de Vida USS · Automatización Instagram</title>
+  
+  <!-- Fonts: Outfit for sleek, modern UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tabler Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  
+  <!-- CSS -->
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" style="background: linear-gradient(135deg, #1B3A5C, #4A9ECC);">
+          <i class="ti ti-school"></i>
+        </div>
+        <div class="brand-text">
+          <h2 style="font-size: 16px; font-weight: 700; color: #fff;">Medicina U</h2>
+          <span style="font-size: 11px; opacity: 0.8; letter-spacing: 0.05em;">Instagram Feed</span>
+        </div>
+      </div>
+      
+      <nav class="nav-menu">
+        <a href="#" class="nav-item active" data-tab="dashboard">
+          <i class="ti ti-layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="queue">
+          <i class="ti ti-clock"></i>
+          <span>Cola de Hoy</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="profesores">
+          <i class="ti ti-users"></i>
+          <span>Profesores</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="history">
+          <i class="ti ti-history"></i>
+          <span>Historial</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-config" class="btn btn-secondary btn-block">
+          <i class="ti ti-settings"></i> Configuración
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Topbar Header -->
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Revisión Diaria</h1>
+          <p id="page-subtitle" class="text-secondary">Monitoreo de profesores USS · Rehabilitación y Calidad de Vida</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-indicator">
+            <span class="pulse-dot"></span> API Local Conectada
+          </span>
+        </div>
+      </header>
+
+      <!-- View: Dashboard (Pending review) -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Generados Hoy</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="metric-generated">0</span>
+              <span class="metric-icon bg-blue"><i class="ti ti-cpu"></i></span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Pendientes</span>
+            <div class="metric-value-row">
+              <span class="metric-value text-warning" id="metric-pending">0</span>
+              <span class="metric-icon bg-warning"><i class="ti ti-alert-circle"></i></span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Aprobados</span>
+            <div class="metric-value-row">
+              <span class="metric-value text-success" id="metric-approved">0</span>
+              <span class="metric-icon bg-success"><i class="ti ti-check"></i></span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Publicados (7d)</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="metric-published">0</span>
+              <span class="metric-icon bg-purple"><i class="ti ti-brand-instagram"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Professors Quick list -->
+        <div class="section-container">
+          <div class="section-header">
+            <h3>Profesores Activos</h3>
+            <button class="btn-text btn-add-profesor"><i class="ti ti-plus"></i> Agregar</button>
+          </div>
+          <div class="chips-container" id="active-profesores-chips">
+            <!-- Rendered dynamically -->
+            <span class="loading-placeholder">Cargando profesores...</span>
+          </div>
+        </div>
+
+        <!-- Pending Posts Header & Filters -->
+        <div class="section-container">
+          <div class="filter-bar">
+            <div>
+              <h3>Posts pendientes de revisión</h3>
+              <p class="text-tertiary">Inspirados en publicaciones de LinkedIn de nuestros profesores</p>
+            </div>
+            <div class="filter-options">
+              <button class="filter-pill active" data-filter="all">Todos</button>
+              <button class="filter-pill" data-filter="Investigación">Investigación</button>
+              <button class="filter-pill" data-filter="Diplomado">Diplomados</button>
+              <button class="filter-pill" data-filter="Conferencia">Conferencias</button>
+              <button class="filter-pill" data-filter="Premio">Premios</button>
+            </div>
+          </div>
+
+          <!-- Bulk Actions Bar -->
+          <div class="bulk-bar" id="bulk-actions-bar" style="display: none;">
+            <div class="bulk-info">
+              <i class="ti ti-square-check"></i>
+              <span id="bulk-selected-count">0 posts pendientes seleccionados</span>
+            </div>
+            <button class="btn btn-success" id="btn-bulk-approve">
+              <i class="ti ti-check"></i> Aprobar seleccionados (Mosaico)
+            </button>
+          </div>
+
+          <!-- Grid of Cards -->
+          <div class="posts-grid" id="pending-posts-grid">
+            <!-- Rendered dynamically -->
+            <div class="empty-state">
+              <i class="ti ti-circle-check text-success"></i>
+              <p>No hay posts pendientes de revisión. ¡Buen trabajo!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Queue (Scheduled posts) -->
+      <section id="tab-queue" class="tab-panel">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h3>Cola de Publicación</h3>
+              <p class="text-secondary">Publicaciones académicas programadas para publicarse de forma alternada (Mosaico)</p>
+            </div>
+            <button class="btn btn-secondary" id="btn-refresh-queue"><i class="ti ti-refresh"></i> Actualizar</button>
+          </div>
+
+          <div class="timeline" id="queue-timeline">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Profesores (Teachers management) -->
+      <section id="tab-profesores" class="tab-panel">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h3>Gestión de Docentes e Investigadores</h3>
+              <p class="text-secondary">Registra a los profesores de la Facultad de Medicina para monitorear sus feeds académicos</p>
+            </div>
+            <button class="btn btn-primary btn-add-profesor"><i class="ti ti-plus"></i> Agregar Profesor</button>
+          </div>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>LinkedIn URL</th>
+                  <th>Cargo</th>
+                  <th>Departamento</th>
+                  <th>Estado</th>
+                  <th class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="profesores-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: History (Archived / Published / Skipped) -->
+      <section id="tab-history" class="tab-panel">
+        <div class="section-container">
+          <div class="filter-bar">
+            <div>
+              <h3>Historial de Posteos</h3>
+              <p class="text-secondary">Registro completo de publicaciones académicas publicadas o descartadas</p>
+            </div>
+            <div class="filter-options">
+              <button class="filter-pill active" data-history-filter="all">Todos</button>
+              <button class="filter-pill" data-history-filter="publicado">Publicados</button>
+              <button class="filter-pill" data-history-filter="descartado">Descartados</button>
+            </div>
+          </div>
+
+          <div class="posts-grid" id="history-posts-grid">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add/Edit Profesor -->
+  <div class="modal-backdrop" id="modal-profesor">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-profesor-title">Agregar Profesor</h3>
+        <button class="btn-close-modal"><i class="ti ti-x"></i></button>
+      </div>
+      <form id="form-profesor">
+        <input type="hidden" id="profesor-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="profesor-nombre">Nombre Completo</label>
+            <input type="text" id="profesor-nombre" placeholder="Ej. Dra. Valeria Torres" required>
+          </div>
+          <div class="form-group">
+            <label for="profesor-url">LinkedIn Profile URL</label>
+            <input type="url" id="profesor-url" placeholder="https://www.linkedin.com/in/username" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="profesor-cargo">Cargo / Rol Académico</label>
+              <input type="text" id="profesor-cargo" placeholder="Ej. Profesora Titular" required>
+            </div>
+            <div class="form-group flex-1">
+              <label for="profesor-departamento">Departamento</label>
+              <input type="text" id="profesor-departamento" placeholder="Ej. Epidemiología" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profesor-contexto">Contexto / Líneas de Investigación</label>
+            <textarea id="profesor-contexto" rows="3" placeholder="Ej. Resistencia antimicrobiana, vacunas y salud pública... (Ayuda al LLM a escribir mejores copys)"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="profesor-avatar-url">Foto de Perfil (URL)</label>
+              <input type="url" id="profesor-avatar-url" placeholder="https://images.unsplash.com/..." value="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&h=150&fit=crop">
+            </div>
+            <div class="form-group flex-1">
+              <label for="profesor-color">Color de Fila (HEX)</label>
+              <div class="color-picker-row">
+                <input type="color" id="profesor-color" value="#1B3A5C">
+                <input type="text" id="profesor-color-text" value="#1B3A5C" placeholder="#1B3A5C" maxlength="7">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-close-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Caption & Schedule -->
+  <div class="modal-backdrop" id="modal-edit-post">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Editar Publicación Académica</h3>
+        <button class="btn-close-modal"><i class="ti ti-x"></i></button>
+      </div>
+      <form id="form-edit-post">
+        <input type="hidden" id="edit-post-id">
+        <div class="modal-body split-body">
+          <div class="modal-body-preview">
+            <div class="instagram-preview-card">
+              <div class="ig-header">
+                <img id="preview-profesor-avatar" class="ig-avatar" src="" alt="Avatar" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #1B3A5C; padding: 0;">
+                <div class="ig-user-info">
+                  <span class="ig-username" id="preview-profesor-name">Dra. Valeria Torres</span>
+                  <span class="ig-location" id="preview-profesor-cargo-dept">Profesora Titular</span>
+                </div>
+                <i class="ti ti-dots"></i>
+              </div>
+              <div class="ig-image-container" id="edit-post-image-preview">
+                <!-- Image or placeholder -->
+                <div class="image-placeholder">
+                  <i class="ti ti-photo"></i>
+                  <span>Visual Académico (1080 x 1080)</span>
+                </div>
+              </div>
+              <div class="ig-actions">
+                <div class="ig-left-actions">
+                  <i class="ti ti-heart"></i>
+                  <i class="ti ti-message-circle"></i>
+                  <i class="ti ti-send"></i>
+                </div>
+                <i class="ti ti-bookmark"></i>
+              </div>
+              <div class="ig-caption-container">
+                <p><strong class="ig-username-bold">rehabilitacion_uss</strong> <span id="edit-post-caption-live">...</span></p>
+              </div>
+            </div>
+          </div>
+          <div class="modal-body-fields">
+            <div class="form-group">
+              <label for="edit-post-caption">Caption (Instagram)</label>
+              <textarea id="edit-post-caption" rows="8" placeholder="Escribe tu caption..." required></textarea>
+              <span class="char-count"><span id="char-count-val">0</span>/2200 caracteres</span>
+            </div>
+
+            <div class="form-group">
+              <label for="edit-post-categoria">Categoría de Diseño</label>
+              <select id="edit-post-categoria">
+                <option value="Investigación">Investigación / Paper (Fondo Oscuro #1B3A5C)</option>
+                <option value="Diplomado">Diplomado (Fondo Gris Frío #EEF2F7)</option>
+                <option value="Conferencia">Conferencia (Fondo Azul Medio #2C5282)</option>
+                <option value="Premio">Premio / Distinción (Fondo Blanco #F8F9FA)</option>
+              </select>
+            </div>
+            
+            <div class="form-group" id="edit-post-date-group">
+              <label for="edit-post-date">Fecha/Hora de Publicación</label>
+              <input type="datetime-local" id="edit-post-date">
+              <p class="field-hint">Mínimo 30 minutos de espacio entre publicaciones.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-close-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-post">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configuration -->
+  <div class="modal-backdrop" id="modal-config">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Configuración del Sistema</h3>
+        <button class="btn-close-modal"><i class="ti ti-x"></i></button>
+      </div>
+      <form id="form-config">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="config-api-url">Base URL del Worker API</label>
+            <input type="url" id="config-api-url" value="http://localhost:8788" placeholder="http://localhost:8788" required>
+            <p class="field-hint">Dirección de tu Cloudflare Worker corriendo localmente o en producción.</p>
+          </div>
+          
+          <div class="form-group">
+            <label for="config-make-webhook">Make.com Webhook URL</label>
+            <input type="url" id="config-make-webhook" placeholder="https://hook.us1.make.com/..." value="">
+            <p class="field-hint">Webhook para publicar a Instagram (se almacena localmente en el navegador para pruebas).</p>
+          </div>
+
+          <div class="alert alert-info">
+            <i class="ti ti-info-circle"></i>
+            <div>
+              <strong>Reglas de Mosaico del Feed:</strong>
+              <p>El feed alterna automáticamente entre posts oscuros (Investigación), claros (Diplomados) e intermedios (Conferencias) para asegurar una cuadrícula simétrica e institucional.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-close-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Configuración</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Center -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Main JavaScript File -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
