@@ -9,7 +9,7 @@ from io import BytesIO
 
 # Try to import optional packages
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
     HAS_PILLOW = True
 except ImportError:
     HAS_PILLOW = False
@@ -199,140 +199,171 @@ def composite_news_card(bg_img, profesor_name, avatar_url, topic_title, categori
         bg_img.save(buffered, format="PNG")
         return base64.b64encode(buffered.getvalue()).decode('utf-8')
 
-    # Ensure background size is 1080x1080
-    bg_img = bg_img.resize((1080, 1080), Image.Resampling.LANCZOS)
-    
+    # 1. Download/Load profile image
+    avatar_raw = None
+    if avatar_url:
+        try:
+            res = requests.get(avatar_url, timeout=5)
+            if res.status_code == 200:
+                avatar_raw = Image.open(BytesIO(res.content))
+        except Exception as e:
+            print(f"⚠️ No se pudo descargar el avatar de {profesor_name} para el fondo: {e}")
+
+    # 2. Determine background image
+    if avatar_raw:
+        # If we have an avatar, use it as blurred background
+        canvas_bg = avatar_raw.resize((1080, 1080), Image.Resampling.LANCZOS)
+        canvas_bg = canvas_bg.filter(ImageFilter.GaussianBlur(radius=25))
+        # Tint with semi-transparent navy/slate overlay
+        overlay_tint = Image.new('RGBA', (1080, 1080), (15, 23, 42, 140))
+        canvas_bg = Image.alpha_composite(canvas_bg.convert('RGBA'), overlay_tint).convert('RGB')
+    else:
+        # If no avatar, use the passed bg_img (DALL-E background or gradient)
+        canvas_bg = bg_img.resize((1080, 1080), Image.Resampling.LANCZOS)
+        overlay_tint = Image.new('RGBA', (1080, 1080), (15, 23, 42, 110))
+        canvas_bg = Image.alpha_composite(canvas_bg.convert('RGBA'), overlay_tint).convert('RGB')
+
     overlay = Image.new('RGBA', (1080, 1080), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
-    # 1. Adapt theme styles based on category (USS Colors mapping)
+    # 3. Setup category-specific colors
     cat_lower = (categoria or "").lower()
     if "diplomado" in cat_lower or "docencia" in cat_lower or "magister" in cat_lower:
-        text_color = (27, 58, 92, 255) # Azul marino #1B3A5C
-        sub_text_color = (74, 110, 145, 255)
-        card_bg = (238, 242, 247, 235) # Gris frío #EEF2F7 glass
-        card_outline = (27, 58, 92, 40)
-        badge_bg = (27, 58, 92, 255) # Azul marino
-        badge_text = (255, 255, 255, 255) # Blanco
-        accent_color = (74, 158, 204, 255) # Azul claro #4A9ECC
+        highlight_color = (238, 242, 247, 255) # Gris frío #EEF2F7
+        text_color = (27, 58, 92, 255)         # Azul marino #1B3A5C
+        accent_color = (74, 158, 204, 255)       # Azul claro #4A9ECC
         badge_label = "POSTGRADO"
         watermark_char = "🎓"
     elif "conferencia" in cat_lower or "ponencia" in cat_lower or "charla" in cat_lower or "vinculacion" in cat_lower:
-        text_color = (255, 255, 255, 255) # Blanco
-        sub_text_color = (180, 210, 230, 255)
-        card_bg = (27, 58, 92, 225) # Azul marino glass
-        card_outline = (255, 255, 255, 45)
-        badge_bg = (74, 158, 204, 255) # Azul claro
-        badge_text = (27, 58, 92, 255) # Azul marino
-        accent_color = (74, 158, 204, 255)
+        highlight_color = (74, 158, 204, 255) # Azul claro #4A9ECC
+        text_color = (27, 58, 92, 255)         # Azul marino #1B3A5C
+        accent_color = (27, 58, 92, 255)         # Azul marino
         badge_label = "VINCULACIÓN"
         watermark_char = "🎤"
     elif "premio" in cat_lower or "reconocimiento" in cat_lower:
-        text_color = (27, 58, 92, 255) # Azul marino
-        sub_text_color = (74, 110, 145, 255)
-        card_bg = (255, 255, 255, 240) # Blanco glass
-        card_outline = (27, 58, 92, 35)
-        badge_bg = (27, 58, 92, 255)
-        badge_text = (255, 255, 255, 255)
-        accent_color = (74, 158, 204, 255)
+        highlight_color = (255, 255, 255, 255) # Blanco #FFFFFF
+        text_color = (27, 58, 92, 255)         # Azul marino #1B3A5C
+        accent_color = (74, 158, 204, 255)       # Azul claro
         badge_label = "RECONOCIMIENTO"
         watermark_char = "🏆"
     else: # Investigación / Paper
-        text_color = (255, 255, 255, 255) # Blanco
-        sub_text_color = (180, 210, 230, 255)
-        card_bg = (27, 58, 92, 225) # Azul marino glass
-        card_outline = (255, 255, 255, 40)
-        badge_bg = (74, 158, 204, 255) # Azul claro
-        badge_text = (27, 58, 92, 255) # Azul marino
-        accent_color = (74, 158, 204, 255)
+        highlight_color = (27, 58, 92, 255)   # Azul marino #1B3A5C
+        text_color = (255, 255, 255, 255)       # Blanco #FFFFFF
+        accent_color = (74, 158, 204, 255)       # Azul claro #4A9ECC
         badge_label = "INVESTIGACIÓN"
         watermark_char = "🔬"
-    
-    # 2. Glassmorphic Card Box at the bottom (x=50 to 1030, y=630 to 1030)
-    card_x0, card_y0 = 50, 630
-    card_x1, card_y1 = 1030, 1030
-    draw.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=24, fill=card_bg)
-    draw.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=24, outline=card_outline, width=2)
-    
-    # 3. Category Badge
-    badge_x0, badge_y0 = 750, 670
-    badge_x1, badge_y1 = 985, 715
-    font_badge = load_font(15, bold=True)
-    draw.rounded_rectangle([badge_x0, badge_y0, badge_x1, badge_y1], radius=10, fill=badge_bg)
-    
-    # Center badge text
-    badge_width = badge_x1 - badge_x0
-    label_draw_x = badge_x0 + (badge_width - len(badge_label) * 8.0) / 2
-    draw.text((label_draw_x, 681), badge_label, font=font_badge, fill=badge_text)
 
-    # 4. Draw Accent color bar
-    draw.rounded_rectangle([75, 665, 83, 775], radius=4, fill=accent_color)
-    
-    # 5. Avatar downloading and cropping
-    avatar_size = 110
-    avatar_img = None
-    if avatar_url:
-        try:
-            avatar_res = requests.get(avatar_url, timeout=5)
-            if avatar_res.status_code == 200:
-                raw_avatar = Image.open(BytesIO(avatar_res.content))
-                avatar_img = make_circular(raw_avatar, avatar_size)
-        except Exception as e:
-            print(f"⚠️ No se pudo descargar el avatar de {profesor_name}: {e}. Usando iniciales.")
-            
-    if avatar_img is None:
-        avatar_img = Image.new('RGBA', (avatar_size, avatar_size), (0, 0, 0, 0))
-        av_draw = ImageDraw.Draw(avatar_img)
+    # 4. Draw sharp avatar in the center
+    avatar_size = 260
+    if avatar_raw:
+        avatar_sharp = make_circular(avatar_raw, avatar_size)
+    else:
+        # Create circular monogram avatar
+        avatar_sharp = Image.new('RGBA', (avatar_size, avatar_size), (0, 0, 0, 0))
+        av_draw = ImageDraw.Draw(avatar_sharp)
         av_draw.ellipse((0, 0, avatar_size, avatar_size), fill=(27, 58, 92, 255))
-        font_initial = load_font(42, bold=True)
+        font_initial = load_font(100, bold=True)
         initial = profesor_name[5] if "Dra." in profesor_name or "Dr. " in profesor_name else (profesor_name[0] if profesor_name else "P")
-        av_draw.text((40, 30), initial, font=font_initial, fill=(255, 255, 255))
-        
-    overlay.paste(avatar_img, (110, 665), mask=avatar_img)
-    
-    # 6. Text Info (Professor Name & Subtitle)
-    font_name = load_font(28, bold=True)
-    font_sub = load_font(18)
-    
-    prof_role_text = f"{cargo or 'Académico'} &middot; {departamento or 'Rehabilitación'}"
-    # Replace html entities if drawn in Pillow
-    prof_role_text = prof_role_text.replace("&middot;", "·")
-    
-    draw.text((240, 675), profesor_name, font=font_name, fill=text_color)
-    draw.text((240, 715), prof_role_text, font=font_sub, fill=sub_text_color)
-    
-    # 7. Separator line
-    draw.line([((75, 805)), (990, 805)], fill=card_outline, width=1)
-    
-    # 8. Headline wrapping
-    max_chars = 38
+        try:
+            bbox_i = av_draw.textbbox((0, 0), initial, font=font_initial)
+            w_i = bbox_i[2] - bbox_i[0]
+            h_i = bbox_i[3] - bbox_i[1]
+        except AttributeError:
+            w_i, h_i = font_initial.getsize(initial)
+        av_draw.text(((avatar_size - w_i)//2, (avatar_size - h_i)//2 - 10), initial, font=font_initial, fill=(255, 255, 255))
+
+    # Draw circular border overlay
+    border_thickness = 6
+    border_img = Image.new('RGBA', (avatar_size + border_thickness*2, avatar_size + border_thickness*2), (0, 0, 0, 0))
+    border_draw = ImageDraw.Draw(border_img)
+    border_draw.ellipse((0, 0, border_img.width, border_img.height), outline=accent_color, width=border_thickness)
+
+    # Paste border and avatar
+    av_x = (1080 - avatar_size) // 2
+    av_y = 120
+    overlay.paste(border_img, (av_x - border_thickness, av_y - border_thickness), mask=border_img)
+    overlay.paste(avatar_sharp, (av_x, av_y), mask=avatar_sharp)
+
+    # 5. Draw Professor Name Tag (Highlighter style)
+    prof_text = f"{profesor_name} · {cargo or 'Académico'}"
+    font_prof = load_font(22, bold=True)
+    try:
+        bbox_prof = draw.textbbox((0, 0), prof_text, font=font_prof)
+        w_prof = bbox_prof[2] - bbox_prof[0]
+        h_prof = bbox_prof[3] - bbox_prof[1]
+    except AttributeError:
+        w_prof, h_prof = font_prof.getsize(prof_text)
+
+    prof_x = (1080 - w_prof) // 2
+    prof_y = av_y + avatar_size + 50
+    draw.rounded_rectangle([prof_x - 16, prof_y - 8, prof_x + w_prof + 16, prof_y + h_prof + 8], radius=8, fill=(27, 58, 92, 255))
+    draw.text((prof_x, prof_y), prof_text, font=font_prof, fill=(255, 255, 255, 255))
+
+    # 6. Draw Category Badge
+    font_badge = load_font(18, bold=True)
+    badge_text = f" {badge_label} {watermark_char} "
+    try:
+        bbox_b = draw.textbbox((0, 0), badge_text, font=font_badge)
+        w_b = bbox_b[2] - bbox_b[0]
+        h_b = bbox_b[3] - bbox_b[1]
+    except AttributeError:
+        w_b, h_b = font_badge.getsize(badge_text)
+
+    bx = (1080 - w_b) // 2
+    by = prof_y + h_prof + 40
+    draw.rounded_rectangle([bx - 14, by - 6, bx + w_b + 14, by + h_b + 6], radius=6, fill=accent_color)
+    draw.text((bx, by), badge_text, font=font_badge, fill=(27, 58, 92, 255) if accent_color != (27, 58, 92, 255) else (255, 255, 255, 255))
+
+    # 7. Draw Headline with Highlighter strips
+    font_headline = load_font(40, bold=True)
+    headline_y = by + h_b + 60
+
     words = topic_title.split()
     lines = []
     current_line = []
+    max_w = 850
+
     for word in words:
-        if len(" ".join(current_line + [word])) <= max_chars:
+        test_line = " ".join(current_line + [word])
+        try:
+            bbox = draw.textbbox((0, 0), test_line, font=font_headline)
+            w = bbox[2] - bbox[0]
+        except AttributeError:
+            w = font_headline.getsize(test_line)[0]
+        if w <= max_w:
             current_line.append(word)
         else:
             lines.append(" ".join(current_line))
             current_line = [word]
     if current_line:
         lines.append(" ".join(current_line))
-        
-    font_headline = load_font(36, bold=True)
-    y_offset = 835
-    for line in lines[:2]: # Draw max 2 lines
-        draw.text((90, y_offset), line, font=font_headline, fill=text_color)
-        y_offset += 55
 
-    # 9. Draw sutil category watermark in the top right of the canvas (if font supports it)
-    try:
-        font_watermark = load_font(220, bold=True)
-        draw.text((750, 80), watermark_char, font=font_watermark, fill=(255, 255, 255, 12))
-    except Exception:
-        pass
-        
-    final_img = Image.alpha_composite(bg_img.convert('RGBA'), overlay)
-    
+    padding_x = 24
+    padding_y = 12
+    line_spacing = 15
+    current_y = headline_y
+
+    for line in lines:
+        try:
+            bbox = draw.textbbox((0, 0), line, font=font_headline)
+            w = bbox[2] - bbox[0]
+            h = bbox[3] - bbox[1]
+        except AttributeError:
+            w, h = font_headline.getsize(line)
+
+        lx = (1080 - w) // 2
+        rect_x0 = lx - padding_x
+        rect_y0 = current_y - padding_y
+        rect_x1 = lx + w + padding_x
+        rect_y1 = current_y + h + padding_y
+
+        draw.rounded_rectangle([rect_x0, rect_y0, rect_x1, rect_y1], radius=8, fill=highlight_color)
+        draw.text((lx, current_y), line, font=font_headline, fill=text_color)
+
+        current_y += h + padding_y * 2 + line_spacing
+
+    final_img = Image.alpha_composite(canvas_bg.convert('RGBA'), overlay)
+
     buffered = BytesIO()
     final_img.convert('RGB').save(buffered, format="PNG")
     return base64.b64encode(buffered.getvalue()).decode('utf-8')
